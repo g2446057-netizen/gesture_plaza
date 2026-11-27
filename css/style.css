@@ -1,0 +1,231 @@
+/* ==========================================================================
+   Gesture Plaza - Design System & UI Rules
+   Rule 1: 画面に関しては「背景黒 (#000000)」
+   Rule 2: ボタンに関しては「全て楕円のすりガラス風」
+   Rule 3: 選択しようとしているボタンに関しては「オレンジ色」で表示
+   ========================================================================== */
+
+:root {
+  /* 背景黒 */
+  --bg-black: #000000;
+  
+  /* すりガラス設定 */
+  --glass-bg: rgba(255, 255, 255, 0.08);
+  --glass-border: rgba(255, 255, 255, 0.22);
+  --glass-blur: 16px;
+  --text-white: #ffffff;
+
+  /* 選択しようとしている時・選択中のオレンジ発光 */
+  --orange-accent: #ff7a00;
+  --orange-bg: rgba(255, 122, 0, 0.26);
+  --orange-border: #ff9100;
+  --orange-glow: rgba(255, 122, 0, 0.65);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-black);
+  color: var(--text-white);
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  user-select: none;
+}
+
+/* 全画面ステージコンテナ: 背景黒 */
+.stage-container {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: var(--bg-black);
+  overflow: hidden;
+}
+
+/* Webカメラ映像: 左右反転 (鏡像表示) で全画面をカバー */
+#webcam-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  z-index: 1;
+}
+
+/* アニメーション用Canvas */
+#animation-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* カメラ映像の上に浮かぶフローティング操作ボタン群 */
+.floating-controls {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* ==========================================================================
+   ボタン: 全て楕円のすりガラス風
+   ========================================================================== */
+.btn {
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 700;
+  padding: 10px 22px;
+  border-radius: 9999px; /* 完全な楕円 */
+  background: var(--glass-bg);
+  border: 1.5px solid var(--glass-border);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  color: var(--text-white);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  outline: none;
+}
+
+/* ==========================================================================
+   選択しようとしているボタン (ホバー / フォーカス / アクティブ / 選択中): オレンジ色
+   ========================================================================== */
+.btn:hover,
+.btn:focus-visible,
+.btn:active,
+.btn.active {
+  background: var(--orange-bg);
+  border-color: var(--orange-border);
+  color: #ffffff;
+  box-shadow: 0 0 24px var(--orange-glow), 0 4px 20px rgba(0, 0, 0, 0.7);
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: scale(0.96);
+}
+
+.btn-icon {
+  font-size: 0.95rem;
+}
+
+/* エラー通知バナー */
+.error-banner {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--orange-bg);
+  border: 1.5px solid var(--orange-border);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  color: #ffffff;
+  padding: 12px 28px;
+  border-radius: 9999px; /* 楕円 */
+  font-weight: 700;
+  font-size: 0.92rem;
+  z-index: 20;
+  box-shadow: 0 0 24px var(--orange-glow);
+  max-width: 90vw;
+  text-align: center;
+}
+
+/* 初期案内プレースホルダー: 背景黒 */
+.stage-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: var(--bg-black);
+  z-index: 5;
+  text-align: center;
+  padding: 24px;
+}
+
+.placeholder-icon {
+  font-size: 3.8rem;
+  margin-bottom: 16px;
+  animation: pulse 2.2s infinite ease-in-out;
+}
+
+.placeholder-content h2 {
+  font-size: 1.8rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+  color: #ffffff;
+}
+
+.placeholder-content p {
+  color: #8b92af;
+  font-size: 1rem;
+  max-width: 480px;
+}
+
+/* ローディングオーバーレイ: 背景黒 */
+.loading-overlay {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  z-index: 15;
+  color: #ffffff;
+}
+
+.spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid rgba(255, 122, 0, 0.2);
+  border-top-color: var(--orange-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* ユーティリティ */
+.hidden {
+  display: none !important;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+
+/* レスポンシブ */
+@media (max-width: 600px) {
+  .floating-controls {
+    top: 14px;
+    right: 14px;
+    gap: 8px;
+  }
+  .btn {
+    font-size: 0.82rem;
+    padding: 8px 16px;
+  }
+}
