@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gesture Plaza</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
+</head>
+
+<body>
+  <div id="video-stage" class="stage-container">
+    <!-- 鏡像化されたWebカメラ映像 -->
+    <video id="webcam-video" autoplay playsinline muted></video>
+
+    <!-- アニメーション描画用Canvas -->
+    <canvas id="animation-canvas"></canvas>
+
+    <!-- カメラ映像の上に重ねる操作ボタン群 (全て楕円のすりガラス風・選択時はオレンジ色) -->
+    <div class="floating-controls">
+      <select id="camera-select" class="btn camera-select" aria-label="使用するカメラを選択" disabled>
+        <option value="">カメラを選択</option>
+      </select>
+      <button id="btn-toggle-camera" class="btn">
+        <span class="btn-icon">▶</span> カメラ開始
+      </button>
+      <button id="btn-toggle-fullscreen" class="btn" title="全画面表示切替">
+        <span class="btn-icon">⛶</span> 全画面
+      </button>
+      <button id="btn-toggle-debug" class="btn">
+        デバッグ: OFF
+      </button>
+      <button id="btn-toggle-menu" class="btn" title="ジェスチャー認識設定メニュー">
+        メニュー
+      </button>
+    </div>
+
+    <!-- 右上メニューパネル (すりガラス風・ジェスチャーON/OFF & 顔手距離調整) -->
+    <div id="gesture-menu-panel" class="menu-panel hidden">
+      <div class="menu-header">
+        <span class="menu-title">ジェスチャー認識設定</span>
+        <button id="btn-close-menu" class="btn btn-icon-only">✕</button>
+      </div>
+
+      <div class="menu-section">
+        <div class="section-label">認識ジェスチャー ON / OFF</div>
+        <div class="toggle-group">
+          <button id="toggle-wave" class="btn btn-toggle active" data-gesture="wave">
+            手を振る: ON
+          </button>
+          <button id="toggle-peace" class="btn btn-toggle active" data-gesture="peace">
+            ピース: ON
+          </button>
+          <button id="toggle-heart" class="btn btn-toggle active" data-gesture="heart">
+            両手ハート: ON
+          </button>
+        </div>
+      </div>
+
+      <div class="menu-section">
+        <div class="section-label">複数人時のシャボン玉発光</div>
+        <button id="toggle-multi-glow" class="btn btn-toggle active" type="button">ネオン発光: ON</button>
+      </div>
+
+      <div class="menu-section">
+        <div class="section-label">
+          <span>バイバイ認識: 顔幅に対する手の距離</span>
+          <span id="label-distance-val" class="highlight-val">4.2倍</span>
+        </div>
+        <input type="range" id="slider-face-hand-dist" min="1.5" max="6.0" step="0.1" value="4.2"
+          class="custom-slider">
+        <div class="slider-helper">
+          <span>近い (1.5倍)</span>
+          <span id="label-current-live-dist" class="live-dist-text">現在比率: --</span>
+          <span>遠い (6.0倍)</span>
+        </div>
+        <p class="section-desc">※手前・奥の体格差を自動吸収。顔の横幅の4.2倍以内の自然な位置で振った手に反応します。</p>
+      </div>
+    </div>
+
+    <!-- エラー通知バナー -->
+    <div id="error-message-container" class="error-banner hidden"></div>
+
+    <!-- 初期案内プレースホルダー (背景黒) -->
+    <div id="stage-placeholder" class="stage-placeholder">
+      <div class="placeholder-content">
+        <h2>カメラを開始してください</h2>
+      </div>
+    </div>
+
+    <!-- AIモデル読込中オーバーレイ (背景黒) -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+      <div class="spinner"></div>
+      <p id="loading-text">AIモデルを準備中...</p>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+
+</html>
