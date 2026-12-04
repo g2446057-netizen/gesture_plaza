@@ -8,6 +8,7 @@ import http.server
 import socketserver
 import os
 import sys
+from urllib.parse import urlencode
 
 PORT = 8000
 
@@ -35,7 +36,16 @@ def main():
     with socketserver.TCPServer(("", PORT), CustomHTTPRequestHandler) as httpd:
         print(f"==================================================")
         print(f"✨ Gesture Plaza ローカルサーバー起動完了")
-        print(f"👉 ブラウザで開く: http://localhost:{PORT}")
+        base_url = f"http://localhost:{PORT}/"
+        relay_url = os.environ.get("RELAY_URL")
+        print(f"👉 単独モード: {base_url}")
+        for floor in (1, 3):
+            params = {"floor": floor}
+            if relay_url:
+                params["relay"] = relay_url
+            print(f"   {floor}階: {base_url}?{urlencode(params)}")
+        if relay_url:
+            print("   Renderの共有トークンはブラウザで開くURLの末尾に追加してください。")
         print(f"   (終了するには Ctrl + C を押してください)")
         print(f"==================================================")
         try:

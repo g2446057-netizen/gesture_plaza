@@ -8,6 +8,7 @@ import { CONFIG } from './config.js';
 import { RainbowBubblesSystem } from './particles/bubbles.js';
 import { ElectricLightningSystem } from './particles/lightning.js';
 import { HeartsSystem } from './particles/hearts.js';
+import { WinterEffect } from './particles/winter.js';
 
 const HAND_CONNECTIONS = [
   [0, 1], [1, 2], [2, 3], [3, 4],
@@ -27,6 +28,7 @@ export class Renderer {
     this.bubbles = new RainbowBubblesSystem();      // 手を振る (虹色シャボン玉)
     this.lightning = new ElectricLightningSystem();  // ピース (ビリビリ電撃)
     this.hearts = new HeartsSystem();                // 両手ハート (大粒ハート)
+    this.winter = new WinterEffect();
 
     this.width = canvas.width;
     this.height = canvas.height;
@@ -100,6 +102,10 @@ export class Renderer {
     }
   }
 
+  startWinter() {
+    this.winter.start();
+  }
+
   render(wavingHandPositions, handsResult, faces, dt, poses) {
     const now = performance.now();
     const frameDt = (now - this.lastFrameTime) / 1000;
@@ -139,6 +145,7 @@ export class Renderer {
 
     // (C) ビリビリ電撃・稲妻
     this.lightning.draw(this.ctx);
+    this.winter.draw(this.ctx, this.width, this.height, now);
 
     // 4. デバッグ描画
     if (CONFIG.debug.showLandmarks || CONFIG.debug.showFPS) {
@@ -259,6 +266,7 @@ export class Renderer {
     this.bubbles.clear();
     this.lightning.clear();
     this.hearts.clear();
+    this.winter.clear();
     this.ctx.clearRect(0, 0, this.width, this.height);
   }
 }

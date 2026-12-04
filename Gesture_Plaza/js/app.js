@@ -7,6 +7,7 @@ import { CONFIG } from './config.js';
 import { MediaPipeManager } from './mediapipe-manager.js';
 import { PersonTracker } from './person-tracker.js';
 import { Renderer } from './renderer.js';
+import { WaveSync } from './wave-sync.js';
 
 class App {
   constructor() {
@@ -36,6 +37,7 @@ class App {
     this.mediaPipeManager = new MediaPipeManager();
     this.personTracker = new PersonTracker();
     this.renderer = new Renderer(this.canvas);
+    this.waveSync = this.setupWaveSync();
 
     this.stream = null;
     this.isRunning = false;
@@ -43,6 +45,34 @@ class App {
 
     this.initEventListeners();
     this.handleResize();
+  }
+
+  setupWaveSync() {
+    const params = new URLSearchParams(window.location.search);
+    const floor = params.get('floor');
+    if (!['1', '3'].includes(floor)) return null;
+
+    const status = document.getElementById('wave-sync-status');
+    const showStatus = (message) => {
+      status.textContent = `${floor}階 · ${message}`;
+    };
+    const token = new URLSearchParams(window.location.hash.slice(1)).get('token') || '';
+    let url;
+    try {
+      url = new URL(params.get('relay') ?? 'ws://localhost:8080/sync');
+      const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+      if ((url.protocol !== 'wss:' && !(url.protocol === 'ws:' && loopback)) ||
+          url.href.includes('#') || url.username || url.password) {
+        throw new Error('Invalid relay protocol');
+      }
+    } catch {
+      showStatus('接続先を確認');
+      return null;
+    }
+
+    return new WaveSync(url.href, floor, token, () => {
+      if (this.isRunning) this.renderer.startWinter();
+    }, showStatus);
   }
 
   initEventListeners() {
@@ -240,6 +270,7 @@ class App {
 
   stopCamera() {
     this.isRunning = false;
+    this.waveSync?.update(false);
     if (this.animationFrameId) {
       cancelAnimationFrame(this.animationFrameId);
       this.animationFrameId = null;
@@ -276,6 +307,8 @@ class App {
 
       // 柔軟なジェスチャー判定 (顔と手の距離チェック、0.5秒静止ピース判定付き)
       const result = this.personTracker.update(detectResult, timestamp, vw, vh);
+      const wavingHands = result?.wavingHandPositions ?? [];
+      this.waveSync?.update(wavingHands.length > 0, timestamp);
 
       // メニュー内のリアルタイム実測比率を更新 (手前・奥に関わらず顔幅比率でフィードバック)
       if (this.labelCurrentLiveDist && result) {
@@ -298,7 +331,7 @@ class App {
 
       // 描画
       this.renderer.render(
-        result ? result.wavingHandPositions : [],
+        wavingHands,
         detectResult?.hands,
         result?.faces,
         dt,

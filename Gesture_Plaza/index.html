@@ -13,7 +13,7 @@
 
 <body>
   <div id="video-stage" class="stage-container">
-    <!-- 鏡像化されたWebカメラ映像 -->
+    <!-- Webカメラ映像 -->
     <video id="webcam-video" autoplay playsinline muted></video>
 
     <!-- アニメーション描画用Canvas -->
@@ -44,6 +44,8 @@
         <span class="menu-title">ジェスチャー認識設定</span>
         <button id="btn-close-menu" class="btn btn-icon-only">✕</button>
       </div>
+
+      <p id="wave-sync-status" class="section-desc" role="status"></p>
 
       <div class="menu-section">
         <div class="section-label">認識ジェスチャー ON / OFF</div>
