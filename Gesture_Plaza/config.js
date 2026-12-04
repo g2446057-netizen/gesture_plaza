@@ -69,6 +69,15 @@ export const CONFIG = {
 
   // パーティクル設定
   particles: {
+    // 1階・3階の手振りが重なったときの冬演出（秒）
+    winter: {
+      snowfallSeconds: 5,      // 雪が降る
+      accumulationSeconds: 3, // 雪が画面下に積もる
+      formationSeconds: 2,    // 積もった雪の上で雪だるまができる
+      holdSeconds: 5,         // 完成後、フェードアウトを始めるまで
+      fadeOutSeconds: 1,      // 雪と雪だるまが消えるまで
+    },
+
     // 虹色シャボン玉 (手を振る用)
     bubbles: {
       baseSpawnRate: 3,
