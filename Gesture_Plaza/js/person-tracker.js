@@ -136,7 +136,6 @@ export class PersonTracker {
       this.currentMeasuredDistance = null;
       return {
         events: [],
-        wavingPeopleCount: 0,
         wavingHandPositions: [],
         handsCount: 0,
         activeGesture: 'none',
@@ -170,7 +169,6 @@ export class PersonTracker {
         this.waveLockUntil = timestamp + postLockDuration;
         return {
           events: [],
-          wavingPeopleCount: 0,
           wavingHandPositions: [],
           handsCount: landmarksList.length,
           activeGesture: 'peace',
@@ -205,7 +203,6 @@ export class PersonTracker {
         this.waveLockUntil = timestamp + postLockDuration;
         return {
           events: [],
-          wavingPeopleCount: 0,
           wavingHandPositions: [],
           handsCount: landmarksList.length,
           activeGesture: 'heart',
@@ -258,7 +255,6 @@ export class PersonTracker {
 
           return {
             events,
-            wavingPeopleCount: 0,
             wavingHandPositions: [],
             handsCount: landmarksList.length,
             activeGesture: 'heart',
@@ -326,7 +322,6 @@ export class PersonTracker {
 
         return {
           events,
-          wavingPeopleCount: 0,
           wavingHandPositions: [],
           handsCount: landmarksList.length,
           activeGesture: 'peace',
@@ -342,7 +337,6 @@ export class PersonTracker {
       this.waveDetectors.forEach((d) => d.reset());
       return {
         events: [],
-        wavingPeopleCount: 0,
         wavingHandPositions: [],
         handsCount: landmarksList.length,
         activeGesture: 'none',
@@ -352,7 +346,6 @@ export class PersonTracker {
       };
     }
 
-    let wavingPeopleCount = 0;
     const wavingHandPositions = [];
     let minRatioFound = Infinity;
 
@@ -416,7 +409,6 @@ export class PersonTracker {
       const isWaving = detector.update(landmarks, timestamp);
 
       if (isWaving) {
-        wavingPeopleCount++;
         wavingHandPositions.push(palmCenter);
       }
     });
@@ -431,7 +423,6 @@ export class PersonTracker {
 
     return {
       events: [],
-      wavingPeopleCount,
       wavingHandPositions,
       handsCount: landmarksList.length,
       activeGesture: this.activeGesture,

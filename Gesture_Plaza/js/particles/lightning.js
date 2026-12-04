@@ -42,12 +42,6 @@ export class ElectricLightningSystem {
       branchBolts.push(this._generateBoltPoints(pt.x, pt.y, bEndX, bEndY, 6, 20));
     }
 
-    // 3. 着弾衝撃波リング
-    const shockwaves = [
-      { x: targetX, y: targetY, radius: 10, maxRadius: 130, alpha: 1.0, color: '#00f0ff' },
-      { x: targetX, y: targetY, radius: 5, maxRadius: 85, alpha: 1.0, color: '#ffffff' },
-    ];
-
     // 4. プラズマ火花スパーク (指先から飛び散る粒子)
     const sparks = [];
     for (let j = 0; j < cfg.sparkCount; j++) {
@@ -76,7 +70,6 @@ export class ElectricLightningSystem {
       tipMiddle,
       mainBolt,
       branchBolts,
-      shockwaves,
       sparks,
       life: cfg.strikeDuration,
       maxLife: cfg.strikeDuration,
@@ -96,12 +89,6 @@ export class ElectricLightningSystem {
       if (s.life <= 0) {
         this.strikes.splice(i, 1);
         continue;
-      }
-
-      // ショックウェーブ更新
-      for (const sw of s.shockwaves) {
-        sw.radius += (sw.maxRadius - sw.radius) * 0.24;
-        sw.alpha = Math.max(0, s.life / s.maxLife);
       }
 
       // スパーク更新
@@ -154,17 +141,6 @@ export class ElectricLightningSystem {
         ctx.moveTo(s.tipIndex.x, s.tipIndex.y);
         ctx.lineTo(midX, midY);
         ctx.lineTo(s.tipMiddle.x, s.tipMiddle.y);
-        ctx.stroke();
-      }
-
-      // (D) 着弾ショックウェーブ
-      for (const sw of s.shockwaves) {
-        ctx.strokeStyle = sw.color;
-        ctx.lineWidth = 3.5;
-        ctx.shadowBlur = 18;
-        ctx.shadowColor = sw.color;
-        ctx.beginPath();
-        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
         ctx.stroke();
       }
 

@@ -15,6 +15,7 @@ class App {
 
     // 操作ボタン
     this.btnToggleCamera = document.getElementById('btn-toggle-camera');
+    this.cameraSelect = document.getElementById('camera-select');
     this.btnToggleFullscreen = document.getElementById('btn-toggle-fullscreen');
     this.btnToggleDebug = document.getElementById('btn-toggle-debug');
     this.btnToggleMenu = document.getElementById('btn-toggle-menu');
@@ -25,7 +26,7 @@ class App {
     this.sliderFaceHandDist = document.getElementById('slider-face-hand-dist');
     this.labelDistanceVal = document.getElementById('label-distance-val');
     this.labelCurrentLiveDist = document.getElementById('label-current-live-dist');
-    this.toggleButtons = document.querySelectorAll('.btn-toggle');
+    this.toggleButtons = document.querySelectorAll('.btn-toggle[data-gesture]');
 
     this.errorMessageContainer = document.getElementById('error-message-container');
     this.loadingOverlay = document.getElementById('loading-overlay');
@@ -53,6 +54,17 @@ class App {
       }
     });
 
+    this.cameraSelect.addEventListener('change', async () => {
+      if (!this.cameraSelect.value || !this.isRunning) return;
+      this.stopCamera();
+      await this.startCamera();
+    });
+
+    // 接続・切断されたカメラを選択肢へ反映
+    navigator.mediaDevices?.addEventListener?.('devicechange', () => {
+      this.refreshCameraList();
+    });
+
     this.btnToggleFullscreen.addEventListener('click', () => {
       this.toggleFullscreen();
     });
@@ -70,8 +82,8 @@ class App {
       CONFIG.debug.showLandmarks = !CONFIG.debug.showLandmarks;
       this.btnToggleDebug.classList.toggle('active', CONFIG.debug.showLandmarks);
       this.btnToggleDebug.textContent = CONFIG.debug.showLandmarks
-        ? '🐛 デバッグ: ON'
-        : '🐛 デバッグ: OFF';
+        ? 'デバッグ: ON'
+        : 'デバッグ: OFF';
     });
 
     // メニュー開閉
@@ -151,15 +163,18 @@ class App {
 
       const constraints = {
         video: {
+          ...(this.cameraSelect.value
+            ? { deviceId: { exact: this.cameraSelect.value } }
+            : { facingMode: 'user' }),
           width: { ideal: CONFIG.camera.targetWidth },
           height: { ideal: CONFIG.camera.targetHeight },
           frameRate: { ideal: CONFIG.camera.frameRate },
-          facingMode: 'user',
         },
         audio: false,
       };
 
       this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+      await this.refreshCameraList(this.stream.getVideoTracks()[0]?.getSettings()?.deviceId);
       this.video.srcObject = this.stream;
 
       await new Promise((resolve) => {
@@ -194,6 +209,32 @@ class App {
       }
 
       this.showError(userMsg);
+    }
+  }
+
+  async refreshCameraList(selectedDeviceId = this.cameraSelect.value) {
+    if (!navigator.mediaDevices?.enumerateDevices || !this.cameraSelect) return;
+
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cameras = devices.filter((device) => device.kind === 'videoinput');
+      this.cameraSelect.replaceChildren();
+
+      cameras.forEach((camera, index) => {
+        const option = document.createElement('option');
+        option.value = camera.deviceId;
+        option.textContent = camera.label || `カメラ ${index + 1}`;
+        this.cameraSelect.append(option);
+      });
+
+      this.cameraSelect.disabled = cameras.length === 0;
+      if (selectedDeviceId && cameras.some((camera) => camera.deviceId === selectedDeviceId)) {
+        this.cameraSelect.value = selectedDeviceId;
+      } else if (cameras.length > 0 && !this.cameraSelect.value) {
+        this.cameraSelect.selectedIndex = 0;
+      }
+    } catch (err) {
+      console.warn('カメラ一覧の取得に失敗しました:', err);
     }
   }
 
@@ -258,7 +299,6 @@ class App {
       // 描画
       this.renderer.render(
         result ? result.wavingHandPositions : [],
-        result ? result.wavingPeopleCount : 0,
         detectResult?.hands,
         result?.faces,
         dt,

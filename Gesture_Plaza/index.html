@@ -21,6 +21,9 @@
 
     <!-- カメラ映像の上に重ねる操作ボタン群 (全て楕円のすりガラス風・選択時はオレンジ色) -->
     <div class="floating-controls">
+      <select id="camera-select" class="btn camera-select" aria-label="使用するカメラを選択" disabled>
+        <option value="">カメラを選択</option>
+      </select>
       <button id="btn-toggle-camera" class="btn">
         <span class="btn-icon">▶</span> カメラ開始
       </button>

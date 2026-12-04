@@ -48,14 +48,13 @@ body {
   overflow: hidden;
 }
 
-/* Webカメラ映像: 左右反転 (鏡像表示) で全画面をカバー */
+/* Webカメラ映像: 全画面をカバー */
 #webcam-video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scaleX(-1);
   z-index: 1;
 }
 
@@ -124,6 +123,22 @@ body {
 
 .btn-icon {
   font-size: 0.95rem;
+}
+
+.camera-select {
+  max-width: 220px;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.camera-select:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.camera-select option {
+  color: #ffffff;
+  background: #111111;
 }
 
 /* エラー通知バナー */
@@ -391,6 +406,10 @@ body {
   .btn {
     font-size: 0.82rem;
     padding: 8px 16px;
+  }
+
+  .camera-select {
+    max-width: 145px;
   }
 
   .menu-panel {

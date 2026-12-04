@@ -1,7 +1,6 @@
 /**
  * Rainbow Bubbles System - 手を振る (Wave) 用
  * 手を振った場所から透明感あふれる虹色シャボン玉が生まれ、ふわりと舞い上がる。
- * 複数人で振るとシャボン玉が巨大化し、ネオンに輝いてパチン！と弾ける。
  */
 
 import { CONFIG } from '../config.js';
@@ -10,33 +9,25 @@ export class RainbowBubblesSystem {
   constructor() {
     this.bubbles = [];
     this.drops = []; // 弾けたときの光のしずく
-    this.pulsePhase = 0;
   }
 
   /**
    * 毎フレームの更新と手の位置からの生成
    * @param {Array<{x: number, y: number}>} wavingHandPositions 手を振っている手のスクリーン座標リスト
-   * @param {number} wavingPeopleCount 
-   * @param {number} width 
-   * @param {number} height 
-   * @param {number} dt 
+   * @param {number} dt 経過時間（秒）
    */
-  update(wavingHandPositions, wavingPeopleCount, width, height, dt = 0.016) {
+  update(wavingHandPositions, dt = 0.016) {
     const cfg = CONFIG.particles.bubbles;
-    this.pulsePhase += dt * 4;
-
-    const isMulti = wavingPeopleCount >= 2;
 
     // 手を振った場所からシャボン玉を生成
     if (wavingHandPositions && wavingHandPositions.length > 0) {
       for (const pos of wavingHandPositions) {
-        const spawnCount = isMulti ? cfg.multiBonusRate : cfg.baseSpawnRate;
-        for (let i = 0; i < spawnCount; i++) {
+        for (let i = 0; i < cfg.baseSpawnRate; i++) {
           if (this.bubbles.length >= cfg.maxTotal) break;
           // 手の位置を中心とした散らばり
           const startX = pos.x + (Math.random() - 0.5) * 60;
           const startY = pos.y + (Math.random() - 0.5) * 60;
-          this.bubbles.push(this._createBubble(startX, startY, isMulti));
+          this.bubbles.push(this._createBubble(startX, startY));
         }
       }
     }
@@ -46,8 +37,8 @@ export class RainbowBubblesSystem {
       const b = this.bubbles[i];
       b.life -= dt;
 
-      // 寿命を迎えたとき、または確率でパチンと弾ける
-      if (b.life <= 0 || (isMulti && b.size > 50 && b.life < b.maxLife * 0.4 && Math.random() < 0.03)) {
+      // 寿命を迎えたときに弾ける
+      if (b.life <= 0) {
         this._popBubble(b);
         this.bubbles.splice(i, 1);
         continue;
@@ -86,9 +77,7 @@ export class RainbowBubblesSystem {
     }
   }
 
-  _createBubble(x, y, isMulti) {
-    // 複数人のときは特大シャボン玉 (直径65〜130px)
-    const baseSize = isMulti ? 35 + Math.random() * 45 : 18 + Math.random() * 26;
+  _createBubble(x, y) {
     const hue = Math.floor(Math.random() * 360);
 
     return {
@@ -96,31 +85,30 @@ export class RainbowBubblesSystem {
       y,
       vx: (Math.random() - 0.5) * 1.8,
       vy: -1.2 - Math.random() * 2.2, // 上昇
-      size: baseSize,
+      size: 18 + Math.random() * 26,
       scale: 0.1,
       wobblePhase: Math.random() * Math.PI * 2,
       wobbleSpeed: 0.03 + Math.random() * 0.04,
       wobbleAmp: 1.2 + Math.random() * 1.5,
       hue,
-      isMega: isMulti,
       alpha: 1.0,
-      life: isMulti ? 2.8 + Math.random() * 1.5 : 3.5 + Math.random() * 2.0,
+      life: 3.5 + Math.random() * 2.0,
       maxLife: 4.5,
     };
   }
 
   _popBubble(b) {
     // パチンと弾けた瞬間に周囲へ飛び散る虹色の光のしずく
-    const count = b.isMega ? 16 : 8;
+    const count = 8;
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2 + Math.random() * 0.2;
-      const speed = 2 + Math.random() * (b.isMega ? 5 : 3);
+      const speed = 2 + Math.random() * 3;
       this.drops.push({
         x: b.x,
         y: b.y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
-        size: b.isMega ? 3 + Math.random() * 3 : 2 + Math.random() * 2,
+        size: 2 + Math.random() * 2,
         color: `hsla(${(b.hue + i * 20) % 360}, 100%, 75%, 0.9)`,
         life: 0.5,
         maxLife: 0.5,
@@ -128,25 +116,10 @@ export class RainbowBubblesSystem {
     }
   }
 
-  draw(ctx, wavingPeopleCount, width, height) {
+  draw(ctx) {
     if (this.bubbles.length === 0 && this.drops.length === 0) return;
 
     ctx.save();
-
-    const isMulti = wavingPeopleCount >= 2;
-
-    // 複数人時は画面の背景に柔らかなネオンオーラ
-    if (isMulti) {
-      const pulse = (Math.sin(this.pulsePhase) + 1) * 0.5;
-      const grad = ctx.createRadialGradient(
-        width / 2, height / 2, width * 0.2,
-        width / 2, height / 2, width * 0.8
-      );
-      grad.addColorStop(0, 'rgba(0, 229, 255, 0)');
-      grad.addColorStop(1, `rgba(0, 229, 255, ${0.12 + pulse * 0.12})`);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, width, height);
-    }
 
     // 1. シャボン玉の描画
     for (const b of this.bubbles) {
@@ -158,12 +131,6 @@ export class RainbowBubblesSystem {
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.globalAlpha = b.alpha;
-
-      // ネオン発光 (複数人時または特大バブル)
-      if ((isMulti || b.isMega) && CONFIG.performance.enableGlowEffects) {
-        ctx.shadowBlur = 24;
-        ctx.shadowColor = `hsla(${b.hue}, 100%, 65%, 0.8)`;
-      }
 
       // (A) シャボン玉の本体 (透明な球体と虹色のリム光)
       const grad = ctx.createRadialGradient(
@@ -182,7 +149,7 @@ export class RainbowBubblesSystem {
 
       // (B) 虹色の外枠輪郭線
       ctx.strokeStyle = `hsla(${b.hue}, 100%, 80%, 0.65)`;
-      ctx.lineWidth = b.isMega ? 2.5 : 1.5;
+      ctx.lineWidth = 1.5;
       ctx.stroke();
 
       // (C) 左上の白い三日月ハイライト (光の反射)

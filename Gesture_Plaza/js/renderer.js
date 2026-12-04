@@ -74,7 +74,7 @@ export class Renderer {
 
   toScreenCoords(normX, normY) {
     return {
-      x: this.offsetX + (1.0 - normX) * this.renderedW,
+      x: this.offsetX + normX * this.renderedW,
       y: this.offsetY + normY * this.renderedH,
     };
   }
@@ -100,7 +100,7 @@ export class Renderer {
     }
   }
 
-  render(wavingHandPositions, wavingPeopleCount, handsResult, faces, dt, poses) {
+  render(wavingHandPositions, handsResult, faces, dt, poses) {
     const now = performance.now();
     const frameDt = (now - this.lastFrameTime) / 1000;
     this.lastFrameTime = now;
@@ -126,13 +126,13 @@ export class Renderer {
     });
 
     // 2. 各エフェクトの更新
-    this.bubbles.update(sWavingHandPositions, wavingPeopleCount, this.width, this.height, effectiveDt);
+    this.bubbles.update(sWavingHandPositions, effectiveDt);
     this.lightning.update(effectiveDt);
     this.hearts.update(effectiveDt);
 
     // 3. 各エフェクトの描画
     // (A) 虹色シャボン玉
-    this.bubbles.draw(this.ctx, wavingPeopleCount, this.width, this.height);
+    this.bubbles.draw(this.ctx);
 
     // (B) 両手ハート
     this.hearts.draw(this.ctx);

@@ -119,9 +119,8 @@ export function checkTwoHandHeart(handA, handB) {
   const palmB = dist2d(handB[5], handB[17]);
   const palmSize = (palmA + palmB) / 2;
 
-  // 手首同士が近すぎる場合は除外
-  const minWristDistance = CONFIG.gestures.heart.minWristDistance;
-  if (dWrist < minWristDistance) return null;
+  // 手首同士の距離も手のひらサイズ基準にし、カメラからの距離による差を抑える
+  if (dWrist < palmSize * 1.5) return null;
 
   // 指先同士が離れすぎていないことを確認
   if (dIndex > palmSize * 0.55 || dThumb > palmSize * 0.55) {
@@ -145,9 +144,10 @@ export function checkTwoHandHeart(handA, handB) {
 }
 
 /**
- * 4. バイバイ (手を振る 👋) のための「垂直パー (Vertical Open Palm)」判定
- * - 手が垂直に立っていること (腕を下ろした歩行時や、手が前に寝そべった状態を100%除外)
- * - 4本の指 (人差し指・中指・薬指・小指) がしっかり伸びており、ピースサインやグーを確実に除外
+ * 4. バイバイ (手を振る 👋) のための「パー (Open Palm)」判定 (柔軟版)
+ * - 手が上向きに立っていること (腕を下ろした歩行時や、手が前に寝そべった状態を除外)
+ * - 指をぴったり揃えた状態や、少し傾けて振った状態でも安定して通るよう緩和
+ * - ピースサインやグー (薬指・小指が両方曲がっている状態) は確実に除外
  */
 export function isOpenHandForWave(landmarks) {
   const wrist = landmarks[0];
@@ -156,50 +156,44 @@ export function isOpenHandForWave(landmarks) {
   // 手のひらの基準サイズ (手首から中指付け根までの距離)
   const palmSize = Math.max(0.04, dist2d(wrist, middleMcp));
 
-  // 1. 手が垂直に立っていることの厳密判定 (寝そべり手・歩行中の手を完全排除):
-  // 垂直に立っていれば手首から中指先端への垂直高さの差 (dy) は palmSize の 0.7倍以上ある
-  // 手が前に寝そべっていると dy が極端に小さくなり (palmSize * 0.5以下)、下向きなら負になる
+  // 1. 手が上向きに立っていること (寝そべり手・歩行中の下向きを排除しつつ傾きは許容)
   const dy = wrist.y - middleTip.y;
-  if (dy < palmSize * 0.70) {
+  if (dy < palmSize * 0.45) {
     return false;
   }
 
-  // 人差し指・中指・薬指の各先端が手首より十分上にあること
-  if (landmarks[8].y > wrist.y - palmSize * 0.5 || landmarks[16].y > wrist.y - palmSize * 0.5) {
+  // 人差し指・薬指の先端が手首より上にあること
+  if (landmarks[8].y > wrist.y - palmSize * 0.20 || landmarks[16].y > wrist.y - palmSize * 0.20) {
     return false;
   }
 
   // 2. ピースサイン・グーの完全排除:
-  // 薬指または小指が手首側に握り込まれている場合は除外
-  if (isFingerCurled(landmarks, 16, 14, 13) || isFingerCurled(landmarks, 20, 18, 17)) {
+  // 薬指と小指の両方が握り込まれている場合はピースまたはグーなので除外
+  const ringCurled = isFingerCurled(landmarks, 16, 14, 13);
+  const pinkyCurled = isFingerCurled(landmarks, 20, 18, 17);
+  if (ringCurled && pinkyCurled) {
     return false;
   }
   // ピースのときは中指先端(12)が伸びて薬指先端(16)が明らかに下にある
-  if (landmarks[16].y > landmarks[12].y + palmSize * 0.40) {
+  if (landmarks[16].y > landmarks[12].y + palmSize * 0.45) {
     return false;
   }
 
-  // 3. 親指が外側に開いていること (パーの手)
+  // 3. 指ハート排除: 親指と人差し指先端がくっつきすぎていないこと (揃えたパーは通す)
   const thumbTip = landmarks[4];
   const indexTip = landmarks[8];
-  const indexMcp = landmarks[5];
-
-  // 指ハート排除: 親指と人差し指先端が離れている
-  if (dist2d(thumbTip, indexTip) < palmSize * 0.30) {
-    return false;
-  }
-  // 親指が人差し指付け根から外に開いている
-  if (dist2d(thumbTip, indexMcp) < palmSize * 0.18) {
+  if (dist2d(thumbTip, indexTip) < palmSize * 0.25) {
     return false;
   }
 
-  // 4. 4本の指 (人差し指・中指・薬指・小指) すべてが伸びていること (パー)
+  // 4. 人差し指・中指が伸びており、薬指または小指の少なくとも一方が伸びていること
+  // (指を揃えて振った際、小指や薬指の片方が隠れて認識が甘くなっても途切れないようにする)
   const indexExt = isFingerExtended(landmarks, 8, 6, 5);
   const middleExt = isFingerExtended(landmarks, 12, 10, 9);
   const ringExt = isFingerExtended(landmarks, 16, 14, 13);
   const pinkyExt = isFingerExtended(landmarks, 20, 18, 17);
 
-  return indexExt && middleExt && ringExt && pinkyExt;
+  return indexExt && middleExt && (ringExt || pinkyExt);
 }
 
 /**
@@ -225,10 +219,10 @@ export class WaveDetector {
       return false;
     }
 
-    // 垂直パーの姿勢チェック (寝そべった手やピースは即座に除外)
+    // 垂直パーの姿勢チェック (速い振りのモーションブラー耐性: 6フレーム以上の連続不成立で履歴リセット)
     if (!isOpenHandForWave(landmarks)) {
       this.invalidFrames++;
-      if (this.invalidFrames > 3) {
+      if (this.invalidFrames > 6) {
         this.history = [];
       }
       return false;
@@ -257,8 +251,8 @@ export class WaveDetector {
 
     // (A) 手首を軸にしたパタパタ振りの切り返しチェック (Swing)
     let swingReversals = 0;
-    let minRelX = 10.0;
-    let maxRelX = -10.0;
+    let minRelX = 5.0;
+    let maxRelX = -5.0;
     let lastSwingDir = 0;
 
     // (B) 画面全体の横スライド振りの切り返しチェック (Slide)
@@ -276,7 +270,7 @@ export class WaveDetector {
       minRelX = Math.min(minRelX, cur.relX);
       maxRelX = Math.max(maxRelX, cur.relX);
 
-      if (Math.abs(dRelX) >= 0.02) {
+      if (Math.abs(dRelX) >= 0.012) {
         const dir = dRelX > 0 ? 1 : -1;
         if (lastSwingDir !== 0 && dir !== lastSwingDir) {
           swingReversals++;

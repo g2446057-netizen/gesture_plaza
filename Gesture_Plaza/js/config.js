@@ -14,9 +14,9 @@ export const CONFIG = {
   // MediaPipe 手・骨格認識設定
   detection: {
     maxHands: 6,
-    minHandDetectionConfidence: 0.65,
-    minHandPresenceConfidence: 0.65,
-    minTrackingConfidence: 0.65,
+    minHandDetectionConfidence: 0.5,
+    minHandPresenceConfidence: 0.5,
+    minTrackingConfidence: 0.5,
 
     // 全身骨格認識 (PoseLandmarker Lite)
     maxPoses: 6,
@@ -40,16 +40,16 @@ export const CONFIG = {
       maxWristY: 0.75,               // 手首の許容高さ (肩〜胸の高さ)
       historyLength: 20,
       minReversals: 2,               // 2回の切り返し (左右往復)
-      minSwingRatio: 0.22,           // パタパタ振りの左右振幅 (手のひらサイズに対して22%以上の振れ幅)
-      minXDisplacement: 0.020,       // 横スライド振りの左右ストローク (画面の2.0%以上)
-      minVelocity: 0.0015,           // 最小速度
-      activeDecayMs: 350,            // 手を振っている間途切れない滑らかな余韻
+      minSwingRatio: 0.13,           // パタパタ振りの左右振幅 (手のひらサイズに対して13%以上の振れ幅で反応)
+      minXDisplacement: 0.012,       // 横スライド振りの左右ストローク (画面の1.2%以上)
+      minVelocity: 0.0010,           // 最小速度
+      activeDecayMs: 450,            // 手を振っている間途切れない滑らかな余韻
     },
 
     // 2. ピースサイン (Peace -> 避雷針落雷 ⚡️)
     peace: {
       holdDurationMs: 500,           // ピースのポーズをとって0.5秒静止してからアニメーションを一度表示
-      maxMovement: 0.055,            // 0.5秒間の指先の最大許容移動量 (静止判定)
+      maxMovement: 0.1,            // 0.5秒間の指先の最大許容移動量 (静止判定)
       fingerSpreadMin: 0.035,
     },
 
@@ -72,7 +72,6 @@ export const CONFIG = {
     // 虹色シャボン玉 (手を振る用)
     bubbles: {
       baseSpawnRate: 3,
-      multiBonusRate: 6,
       maxTotal: 180,
       wobbleSpeed: 0.04,
     },
